@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sporeform Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet lab bench — the specimen is loud, the tool is calm.
+   IDEA: a petri dish under glass, flanked by two instrument panels.
+   PICTURE: the live symmetric growth itself, centre stage, filling its box.
+   COLOUR and TYPE: paper white + deep teal ink, olive accent from the spores; Manrope.
+   LAYOUT: panel | stage | panel; stacks stage-first under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#eceeea,#0f1413);--pan:light-dark(#fbfcfa,#161d1c);--ink:light-dark(#122120,#e3ece9);--mut:light-dark(#5d6d6a,#8fa29e);--line:light-dark(#dde2dd,#26302e);--acc:light-dark(#0e6b66,#5fc9bd);--acc2:light-dark(#566b1b,#a8c25a);--well:light-dark(#e3e7e2,#0b0f0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:290px minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--pan)}
+header h1{font-size:17px;font-weight:800;margin:0 auto 0 0;letter-spacing:-.01em}
+header h1 span{font-weight:400;color:var(--mut)}
+button,select,input{font:inherit;color:inherit}
+.btn{height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:light-dark(#fff,#062421);border-color:var(--acc)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.prog{width:130px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc2)}
+#status{color:var(--mut);font-size:12px;min-width:84px}
+aside{overflow-y:auto;background:var(--pan);border-right:1px solid var(--line);padding:6px 0 30px}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 16px;font-weight:800;font-size:13px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--mut)}details[open] summary::after{content:"–"}
+.rows{padding:0 16px 14px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.row label{color:var(--mut);font-size:12.5px}
+.row output{font-variant-numeric:tabular-nums;font-size:12px;text-align:right}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:20px}
+.row.col{grid-template-columns:1fr 44px}
+.row input[type=color]{width:44px;height:28px;border:1px solid var(--line);border-radius:7px;padding:2px;background:none;cursor:pointer}
+.row select,.row input[type=number]{height:32px;border:1px solid var(--line);border-radius:7px;background:var(--pan);padding:0 8px;font-size:13px}
+.row input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--pan);border-radius:20px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid2 .btn{padding:0 8px;font-size:12.5px}
+.note{font-size:11.5px;color:var(--mut);margin:0}
+main{position:relative;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--well);overflow:hidden}
+#cv{max-width:100%;max-height:100%;box-shadow:0 1px 0 var(--line),0 18px 50px -20px rgba(0,0,0,.35);border-radius:4px;background:#fff}
+#toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:9px;font-size:12.5px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+textarea{width:100%;height:90px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--ink);padding:8px;resize:vertical}
+@media(max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;height:auto}header{order:-2}main{height:min(70vh,640px);order:-1}aside{border:0;border-top:1px solid var(--line);overflow:visible}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Sporeform Studio <span>by Dhrupad</span></h1>
+  <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+  <span id="status">Growing…</span>
+  <button class="btn" id="bPlay">Pause</button>
+  <button class="btn" id="bRegrow">Regrow</button>
+  <button class="btn pri" id="bSeed">New seed</button>
+</header>
+<aside id="L"></aside>
+<main><canvas id="cv" width="1080" height="1350"></canvas><div id="toast"></div></main>
+<aside class="r" id="R"></aside>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const DEF={seed:7,aspect:'4:5',agents:30,maxAgents:340,growTime:14,speed:1.6,steps:2,coreR:26,
+branch:.01,branchAngle:34,sensorAngle:32,sensorDist:13,turn:.32,outward:.055,wander:.34,decay:.95,refill:.35,rimHits:3,
+folds:3,mirror:true,rotate:0,size:.9,lobeAmp:.22,lobeDetail:4,rough:.05,
+trailW:.9,trailA:.24,veinTh:6,veinBoost:3.2,beadSpacing:19,beadSize:4,edgeSize:5.2,coreBlob:30,beadA:.95,outline:true,
+glow:5,glowA:.5,soft:.8,
+bg:'#ffffff',core:'#0b5d68',trailIn:'#139a92',trailOut:'#8fdcd6',beadIn:'#0f6f6e',beadOut:'#4f6b1d',edge:'#3c5414',outlineCol:'#22320c'};
+const PRESETS={
+ 'Lichen':{},
+ 'Moth':{folds:1,mirror:true,seed:31,lobeAmp:.3,outward:.05,trailIn:'#1fae84',trailOut:'#b5ecc4',beadIn:'#17707a',core:'#0b4f6b'},
+ 'Coral':{folds:5,mirror:true,seed:12,lobeAmp:.18,branch:.02,bg:'#fff9f5',core:'#8a2d3b',trailIn:'#d9586a',trailOut:'#f7c6c4',beadIn:'#a33246',beadOut:'#6e4a12',edge:'#5a3a0c',outlineCol:'#3a2306'},
+ 'Ink blot':{folds:1,mirror:true,seed:4,lobeAmp:.35,core:'#111111',trailIn:'#2a2a2a',trailOut:'#9a9a9a',beadIn:'#1a1a1a',beadOut:'#333333',edge:'#000000',outlineCol:'#000000',trailA:.28,glow:3},
+ 'Night bloom':{folds:6,mirror:true,seed:19,beadSize:2.8,edgeSize:4,beadSpacing:24,bg:'#08161a',core:'#7fe0d2',trailIn:'#2fa7a0',trailOut:'#0f4c52',beadIn:'#9cf0e2',beadOut:'#d8e88a',edge:'#eef7a8',outlineCol:'#08161a',glow:8,glowA:.8},
+ 'Fern':{folds:4,mirror:true,seed:88,sensorAngle:22,turn:.22,outward:.11,branch:.02,trailIn:'#3c9a3a',trailOut:'#cfeeb0',core:'#1d5a2a',beadIn:'#2c7a32',beadOut:'#6b6b16'}
+};
+const SIM=new Set('seed aspect agents maxAgents growTime speed coreR branch branchAngle sensorAngle sensorDist turn outward wander decay refill rimHits folds mirror size lobeAmp lobeDetail rough veinTh beadSpacing edgeSize'.split(' '));
+const SCHEMA=[
+ {s:'Presets',side:'L',open:1,custom:'presets'},
+ {s:'Growth',side:'L',open:1,i:[['agents','Seed agents',4,200,1],['maxAgents','Max agents',100,3000,10],['growTime','Growth time (s)',3,40,1],['speed','Step size',.5,4,.1],['steps','Playback speed',1,8,1],['coreR','Core radius',2,90,1]]},
+ {s:'Behaviour',side:'L',open:1,i:[['branch','Branching',0,.06,.001],['branchAngle','Branch angle',5,90,1],['sensorAngle','Sensor angle',5,80,1],['sensorDist','Sensor reach',3,40,1],['turn','Vein attraction',0,1,.01],['outward','Outward pull',0,.3,.005],['wander','Wander',0,1,.01],['decay','Trail memory',.8,.995,.005],['refill','Interior refill',0,1,.05],['rimHits','Rim bounces',1,12,1]]},
+ {s:'Symmetry',side:'L',open:1,i:[['folds','Rotational folds',1,12,1],['mirror','Mirror','bool'],['rotate','Rotate',-180,180,1]]},
+ {s:'Silhouette',side:'L',open:0,i:[['size','Size',.3,1.2,.01],['lobeAmp','Lobe depth',0,.6,.01],['lobeDetail','Lobe count',1,7,1],['rough','Edge roughness',0,.15,.005]]},
+ {s:'Lines',side:'R',open:1,i:[['trailW','Hair width',.2,3,.05],['trailA','Hair opacity',.02,.8,.01],['veinTh','Vein threshold',1,20,.5],['veinBoost','Vein thickness',1,8,.1]]},
+ {s:'Dots',side:'R',open:1,i:[['beadSpacing','Dot spacing',4,60,1],['beadSize','Dot size',0,8,.1],['edgeSize','Rim dot size',0,10,.1],['beadA','Dot opacity',.1,1,.01],['coreBlob','Core blob',0,120,1],['outline','Dot outline','bool']]},
+ {s:'Finish',side:'R',open:1,i:[['glow','Glow radius',0,20,.5],['glowA','Glow strength',0,1,.01],['soft','Softness',0,3,.1]]},
+ {s:'Colour',side:'R',open:1,i:[['bg','Background','color'],['core','Core / veins','color'],['trailIn','Hair inner','color'],['trailOut','Hair outer','color'],['beadIn','Dots inner','color'],['beadOut','Dots outer','color'],['edge','Rim dots','color'],['outlineCol','Dot outline','color']]},
+ {s:'Canvas',side:'R',open:0,i:[['aspect','Aspect',['4:5','1:1','3:4','9:16','16:9']],['seed','Seed','num']]},
+ {s:'Export',side:'R',open:1,custom:'export'}
+];
+let P={...DEF};
+try{const s=JSON.parse(localStorage.getItem('sporeform')||'null');if(s)P={...DEF,...s}}catch(e){}
+
+/* ---------- UI ---------- */
+const fmt=v=>typeof v==='number'?(Math.abs(v)<1&&v!==0?v.toFixed(3).replace(/0+$/,''):(+v.toFixed(2))+''):v;
+function buildUI(){
+ for(const side of['L','R']){
+  $('#'+side).innerHTML=SCHEMA.filter(x=>x.side===side).map(sec=>{
+   let body='';
+   if(sec.custom==='presets')body=`<div class="presets">${Object.keys(PRESETS).map(n=>`<button class="chip" data-preset="${n}">${n}</button>`).join('')}</div><p class="note">Space play/pause · R regrow · N new seed</p>`;
+   else if(sec.custom==='export')body=`<div class="grid2"><button class="btn" data-png="1">PNG 1×</button><button class="btn" data-png="2">PNG 2×</button><button class="btn" data-png="4">PNG 4×</button><button class="btn" data-png="2" data-alpha="1">PNG transparent</button></div>
+<button class="btn pri" id="bRec">Record growth video</button>
+<div class="grid2"><button class="btn" id="bSave">Save preset</button><button class="btn" id="bCopy">Copy settings</button></div>
+<label class="btn" style="display:flex;align-items:center;justify-content:center">Load preset<input type="file" id="fLoad" accept=".json,application/json" hidden></label>
+<details style="border:0"><summary style="padding:4px 0;font-weight:600">Paste settings</summary><textarea id="taSet" spellcheck="false"></textarea><button class="btn" id="bApply" style="margin-top:6px">Apply</button></details>
+<p class="note">PNG renders from stored geometry, so 4× is pin-sharp. Video re-grows from the start and saves when growth ends.</p>`;
+   else body=sec.i.map(([k,l,a,b,st])=>{
+    const id='p_'+k;
+    if(a==='bool')return`<div class="row"><label for="${id}">${l}</label><input type="checkbox" id="${id}" data-k="${k}"></div>`;
+    if(a==='color')return`<div class="row col"><label for="${id}">${l}</label><input type="color" id="${id}" data-k="${k}"></div>`;
+    if(a==='num')return`<div class="row"><label for="${id}">${l}</label><input type="number" id="${id}" data-k="${k}" style="width:110px"></div>`;
+    if(Array.isArray(a))return`<div class="row"><label for="${id}">${l}</label><select id="${id}" data-k="${k}">${a.map(o=>`<option>${o}</option>`).join('')}</select></div>`;
+    return`<div class="row"><label for="${id}">${l}</label><output id="o_${k}"></output><input type="range" id="${id}" data-k="${k}" min="${a}" max="${b}" step="${st}"></div>`;
+   }).join('');
+   return`<details ${sec.open?'open':''}><summary>${sec.s}</summary><div class="rows">${body}</div></details>`;
+  }).join('');
+ }
+}
+function syncUI(){
+ document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k,v=P[k];
+  if(el.type==='checkbox')el.checked=!!v;else el.value=v;
+  const o=$('#o_'+k);if(o)o.textContent=fmt(v);
+ });
+ $('#taSet').value=JSON.stringify(P);
+}
+buildUI();
+let simTimer=0,lookTimer=0;
+function onParam(el){
+ const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.type==='range'||el.type==='number'?+el.value:el.value;
+ P[k]=v;const o=$('#o_'+k);if(o)o.textContent=fmt(v);
+ persist();
+ if(SIM.has(k)){clearTimeout(simTimer);simTimer=setTimeout(reset,180)}
+ else if(k!=='steps'){clearTimeout(lookTimer);lookTimer=setTimeout(redrawAll,60)}
+}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.k)onParam(e.target)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.k)onParam(e.target)});
+function persist(){try{localStorage.setItem('sporeform',JSON.stringify(P))}catch(e){}$('#taSet')&&($('#taSet').value=JSON.stringify(P))}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+
+/* ---------- Sim ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const ASPECT={'4:5':[1080,1350],'1:1':[1200,1200],'3:4':[1050,1400],'9:16':[900,1600],'16:9':[1600,900]};
+let DEP=1,W,H,Rmax,T,rand,agents,grid,gw,gh,occ,ow,oh,OC,eocc,eow,eoh,EC,simT,growSteps,done,running=true,grow,coef;
+let seg=new Float32Array(1<<20),segN=0,bead=new Float32Array(1<<16),beadN=0,segDrawn=0,beadDrawn=0;
+let Lt,Lb,ctxT,ctxB;
+const CELL=4;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function transforms(withRot){
+ const out=[],n=P.folds,rot=withRot?P.rotate*Math.PI/180:0;
+ for(let k=0;k<n;k++){const a=k*2*Math.PI/n+rot,c=Math.cos(a),s=Math.sin(a);
+  out.push([c,s,-s,c]);if(P.mirror)out.push([-c,-s,-s,c]);}
+ return out;
+}
+function boundary(th){
+ const w=2*Math.PI/P.folds;let a=((th-Math.PI/2)%w+w)%w;
+ let u;if(P.mirror){a=Math.min(a,w-a);u=a/(w/2)}else u=a/w;
+ let f=1;const M=P.mirror;for(let k=0;k<coef.length;k++)f+=P.lobeAmp*coef[k][0]*(M?Math.cos(Math.PI*(k+1)*u)*(coef[k][1]>Math.PI?-1:1):Math.cos(Math.PI*2*(k+1)*u+coef[k][1]));
+ f+=P.rough*(M?Math.cos(u*Math.PI*14)*.6+Math.cos(u*Math.PI*26)*.4:Math.cos(u*Math.PI*2*9+coef[0][1])*.6+Math.cos(u*Math.PI*2*17)*.4);
+ return Math.max(.25,f/(1+P.lobeAmp*.6));
+}
+function pushSeg(x1,y1,x2,y2,b){if(segN*5+5>seg.length){if(seg.length>=(1<<24))return;const n=new Float32Array(seg.length*2);n.set(seg);seg=n}const i=segN*5;seg[i]=x1;seg[i+1]=y1;seg[i+2]=x2;seg[i+3]=y2;seg[i+4]=b;segN++}
+function pushBead(x,y,t){if(beadN*3+3>bead.length){const n=new Float32Array(bead.length*2);n.set(bead);bead=n}const i=beadN*3;bead[i]=x;bead[i+1]=y;bead[i+2]=t;beadN++}
+function spawn(x,y,h){agents.push({x,y,h,d:0,edge:0,alive:true,lx:x,ly:y,k:0,life:0})}
+function spawnCore(){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*P.coreR;const x=Math.cos(a)*r,y=Math.sin(a)*r;spawn(x,y,Math.atan2(y,x)+(rand()-.5))}
+function reset(){
+ [W,H]=ASPECT[P.aspect]||ASPECT['4:5'];cv.width=W;cv.height=H;
+ Rmax=Math.min(W,H)*.5*P.size;rand=mulberry(P.seed*9973+1);
+ coef=[];for(let k=0;k<P.lobeDetail;k++)coef.push([(.35+rand()*.65)/(1+k*.5),rand()*Math.PI*2]);
+ T=transforms(false);DEP=6/T.length;
+ gw=Math.ceil(W/CELL);gh=Math.ceil(H/CELL);grid=new Float32Array(gw*gh);
+ OC=Math.max(3,P.beadSpacing*.75);ow=Math.ceil(W/OC);oh=Math.ceil(H/OC);occ=new Uint8Array(ow*oh);
+ EC=Math.max(2,P.edgeSize*1.7);eow=Math.ceil(W/EC);eoh=Math.ceil(H/EC);eocc=new Uint8Array(eow*eoh);
+ agents=[];segN=0;beadN=0;segDrawn=0;beadDrawn=0;simT=0;done=false;grow=0;
+ growSteps=P.growTime*60;
+ for(let i=0;i<P.agents;i++)spawnCore();
+ Lt=mk(W,H);Lb=mk(W,H);ctxT=Lt.getContext('2d');ctxB=Lb.getContext('2d');
+ $('#bPlay').textContent=running?'Pause':'Play';
+}
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function dens(x,y){const gx=(x+W/2)/CELL|0,gy=(y+H/2)/CELL|0;return gx<0||gy<0||gx>=gw||gy>=gh?0:grid[gy*gw+gx]}
+function claim(x,y,edge){const c=edge?EC:OC,w=edge?eow:ow,h=edge?eoh:oh,g=edge?eocc:occ;const gx=(x+W/2)/c|0,gy=(y+H/2)/c|0;if(gx<0||gy<0||gx>=w||gy>=h||g[gy*w+gx])return false;
+ for(const m of T){const X=(m[0]*x+m[2]*y+W/2)/c|0,Y=(m[1]*x+m[3]*y+H/2)/c|0;if(X>=0&&Y>=0&&X<w&&Y<h)g[Y*w+X]=1}return true}
+function deposit(x,y){for(const m of T){const X=m[0]*x+m[2]*y+W/2,Y=m[1]*x+m[3]*y+H/2;const gx=X/CELL|0,gy=Y/CELL|0;if(gx>=0&&gy>=0&&gx<gw&&gy<gh)grid[gy*gw+gx]+=DEP}}
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+function step(){
+ simT++;const p=Math.min(1,simT/growSteps);grow=.07+.93*(1-Math.pow(1-p,2.2));
+ const sa=P.sensorAngle*Math.PI/180,ba=P.branchAngle*Math.PI/180,sd=P.sensorDist,sp=P.speed;
+ const refillOpen=simT<growSteps*1.12,LIFE=Rmax*1.8/sp;
+ let aliveN=0;for(const a of agents)if(a.alive)aliveN++;const cap=Math.max(P.agents,P.maxAgents*grow*grow);
+ for(let i=0,n=agents.length;i<n;i++){
+  const a=agents[i];if(!a.alive)continue;
+  if(++a.life>LIFE){a.alive=false;if(refillOpen)spawnCore();continue}
+  const f=dens(a.x+Math.cos(a.h)*sd,a.y+Math.sin(a.h)*sd),l=dens(a.x+Math.cos(a.h-sa)*sd,a.y+Math.sin(a.h-sa)*sd),r=dens(a.x+Math.cos(a.h+sa)*sd,a.y+Math.sin(a.h+sa)*sd);
+  if(!(f>=l&&f>=r)){if(l>r)a.h-=P.turn*sa;else if(r>l)a.h+=P.turn*sa;else a.h+=(rand()<.5?-1:1)*P.turn*sa}
+  a.h+=angDiff(Math.atan2(a.y,a.x),a.h)*Math.min(.6,P.outward*(1+(a.life/260)**2))+(rand()-.5)*P.wander;
+  let nx=a.x+Math.cos(a.h)*sp,ny=a.y+Math.sin(a.h)*sp;
+  const rr=Math.hypot(nx,ny),th=Math.atan2(ny,nx),R=boundary(th)*Rmax*grow;
+  if(rr>R){const k=R/rr;nx*=k;ny*=k;a.lx=nx;a.ly=ny;a.k=0;a.edge=6;a.touch=(a.touch||0)+1;a.h=th+Math.PI+(rand()-.5)*2.2;{const rim=grow>.96;if(claim(nx,ny,rim?1:0))pushBead(nx,ny,rim?1:0)}
+   if(a.touch>=P.rimHits){a.alive=false;
+    if(refillOpen){if(rand()<P.refill&&beadN>8){let j=0,t=0;do{j=(rand()*beadN|0)*3;t++}while(bead[j+2]!==0&&t<8);const bx=bead[j],by=bead[j+1];spawn(bx,by,Math.atan2(by,bx)+(rand()-.5)*1.6)}else spawnCore()}
+    continue}
+  }else if(a.edge)a.edge--;
+  const d=dens(nx,ny),bin=d>P.veinTh*2.6?2:d>P.veinTh?1:0;
+  if(++a.k>=2||bin===2){pushSeg(a.lx,a.ly,nx,ny,bin);a.lx=nx;a.ly=ny;a.k=0}deposit(nx,ny);
+  a.d+=sp;if(a.d>=P.beadSpacing*.5&&claim(nx,ny,0)){a.d=0;pushBead(nx,ny,0)}
+  a.x=nx;a.y=ny;
+  if(rand()<P.branch&&aliveN<cap){aliveN++;spawn(nx,ny,a.h+(rand()<.5?-ba:ba))}
+ }
+ if(simT%30===0)agents=agents.filter(a=>a.alive);
+ for(let i=0;i<grid.length;i++)grid[i]*=P.decay;
+ if(simT>growSteps*2.2){for(const a of agents)a.alive=false}
+ if(!agents.some(a=>a.alive))done=true;
+}
+
+/* ---------- Render ---------- */
+function grad(c,stops){const g=c.createRadialGradient(0,0,0,0,0,Rmax*1.05);stops.forEach(([o,col])=>g.addColorStop(o,col));return g}
+function drawRange(tc,bc,s0,s1,b0,b1,S){
+ const TR=transforms(true),cx=W/2*S,cy=H/2*S;
+ if(s1>s0){
+  const paths=[new Path2D(),new Path2D(),new Path2D()];
+  for(let i=s0;i<s1;i++){const j=i*5,p=paths[seg[j+4]];p.moveTo(seg[j],seg[j+1]);p.lineTo(seg[j+2],seg[j+3])}
+  tc.lineCap='round';
+  const hair=grad(tc,[[0,P.core],[.28,P.trailIn],[1,P.trailOut]]),vein=grad(tc,[[0,P.core],[.6,P.core],[1,P.trailIn]]);
+  const fa=Math.sqrt(6/TR.length);const cfg=[[P.trailW,P.trailA*fa,hair],[P.trailW*P.veinBoost*.55,Math.min(1,P.trailA*1.6),vein],[P.trailW*P.veinBoost,Math.min(1,P.trailA*2.4),vein]];
+  for(const m of TR){tc.setTransform(m[0]*S,m[1]*S,m[2]*S,m[3]*S,cx,cy);
+   for(let b=0;b<3;b++){tc.lineWidth=cfg[b][0];tc.globalAlpha=cfg[b][1];tc.strokeStyle=cfg[b][2];tc.stroke(paths[b])}}
+  tc.globalAlpha=1;tc.setTransform(1,0,0,1,0,0);
+ }
+ if(b1>b0){
+  const pb=new Path2D(),pe=new Path2D();
+  for(let i=b0;i<b1;i++){const j=i*3,e=bead[j+2]===1,r=e?P.edgeSize:P.beadSize;if(r<=0)continue;const p=e?pe:pb;p.moveTo(bead[j]+r,bead[j+1]);p.arc(bead[j],bead[j+1],r,0,Math.PI*2)}
+  const fillB=grad(bc,[[0,P.core],[.35,P.beadIn],[1,P.beadOut]]);
+  bc.globalAlpha=P.beadA;
+  for(const m of TR){bc.setTransform(m[0]*S,m[1]*S,m[2]*S,m[3]*S,cx,cy);
+   bc.fillStyle=fillB;bc.fill(pb);bc.fillStyle=P.edge;bc.fill(pe);
+   if(P.outline){bc.lineWidth=.7;bc.strokeStyle=P.outlineCol;bc.globalAlpha=P.beadA*.55;bc.stroke(pe);bc.globalAlpha=P.beadA*.3;bc.stroke(pb);bc.globalAlpha=P.beadA}}
+  bc.globalAlpha=1;bc.setTransform(1,0,0,1,0,0);
+ }
+}
+function heads(c,S){
+ const TR=transforms(true),pb=new Path2D(),pe=new Path2D();
+ for(const a of agents){if(!a.alive)continue;const r=a.edge?P.edgeSize:P.beadSize;if(r<=0)continue;const p=a.edge?pe:pb;p.moveTo(a.x+r,a.y);p.arc(a.x,a.y,r,0,Math.PI*2)}
+ const g=grad(c,[[0,P.core],[.35,P.beadIn],[1,P.beadOut]]);c.globalAlpha=P.beadA;
+ for(const m of TR){c.setTransform(m[0]*S,m[1]*S,m[2]*S,m[3]*S,W/2*S,H/2*S);c.fillStyle=g;c.fill(pb);c.fillStyle=P.edge;c.fill(pe)}
+ c.globalAlpha=1;c.setTransform(1,0,0,1,0,0);
+}
+function composite(c,lt,lb,lh,S,alpha){
+ const w=c.canvas.width,h=c.canvas.height;c.setTransform(1,0,0,1,0,0);c.filter='none';
+ c.clearRect(0,0,w,h);if(!alpha){c.fillStyle=P.bg;c.fillRect(0,0,w,h)}
+ const soft=P.soft*S,sf=soft>0?`blur(${soft}px)`:'none';
+ c.filter=sf;c.drawImage(lt,0,0);
+ if(P.coreBlob>0){const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,P.coreBlob*S);g.addColorStop(0,P.core);g.addColorStop(.75,P.core);g.addColorStop(1,P.core+'00');c.fillStyle=g;c.globalAlpha=.92;c.beginPath();c.arc(w/2,h/2,P.coreBlob*S,0,Math.PI*2);c.fill();c.globalAlpha=1}
+ if(P.glow>0&&P.glowA>0){c.filter=`blur(${(P.glow+P.soft)*S}px)`;c.globalAlpha=P.glowA;c.drawImage(lb,0,0);if(lh)c.drawImage(lh,0,0);c.drawImage(lt,0,0);c.globalAlpha=1}
+ c.filter=sf;c.drawImage(lb,0,0);if(lh)c.drawImage(lh,0,0);c.filter='none';
+}
+const Lh=mk(1,1),ctxH=Lh.getContext('2d');
+function frame(){
+ if(running&&!done){for(let s=0;s<P.steps&&!done;s++)step()}
+ if(segDrawn<segN||beadDrawn<beadN){drawRange(ctxT,ctxB,segDrawn,segN,beadDrawn,beadN,1);segDrawn=segN;beadDrawn=beadN}
+ if(Lh.width!==W||Lh.height!==H){Lh.width=W;Lh.height=H}
+ ctxH.clearRect(0,0,W,H);if(!done)heads(ctxH,1);
+ composite(ctx,Lt,Lb,done?null:Lh,1,false);
+ const pr=Math.min(1,simT/(growSteps*1.12));$('#pbar').style.width=(done?100:pr*100)+'%';
+ $('#status').textContent=done?'Complete':running?`Growing ${Math.round(pr*100)}%`:'Paused';
+ if(rec&&done&&!rec.stopping){rec.stopping=true;setTimeout(()=>rec.r.stop(),1200)}
+ requestAnimationFrame(frame);
+}
+function redrawAll(){
+ if(!Lt)return;ctxT.clearRect(0,0,W,H);ctxB.clearRect(0,0,W,H);
+ drawRange(ctxT,ctxB,0,segN,0,beadN,1);segDrawn=segN;beadDrawn=beadN;
+}
+
+/* ---------- Export ---------- */
+let dl=null;
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
+async function saveFile(name,data){
+ if(dl){try{await dl.save({filename:name,data});toast('Saved '+name)}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save: '+(e&&e.code||'error'))}return}
+ const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Downloaded '+name);
+}
+async function exportPNG(S,alpha){
+ toast(`Rendering ${S}× …`);await new Promise(r=>setTimeout(r,30));
+ const lt=mk(W*S,H*S),lb=mk(W*S,H*S),out=mk(W*S,H*S);
+ drawRange(lt.getContext('2d'),lb.getContext('2d'),0,segN,0,beadN,S);
+ let lh=null;if(!done){lh=mk(W*S,H*S);heads(lh.getContext('2d'),S)}
+ composite(out.getContext('2d'),lt,lb,lh,S,alpha);
+ out.toBlob(b=>saveFile(`sporeform-${P.seed}-${S}x${alpha?'-alpha':''}.png`,b),'image/png');
+}
+let rec=null;
+function record(){
+ if(rec){toast('Already recording');return}
+ if(!cv.captureStream||!window.MediaRecorder){toast('Video recording is not supported in this browser');return}
+ const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const r=new MediaRecorder(cv.captureStream(60),{mimeType:mime,videoBitsPerSecond:16e6});const chunks=[];
+ r.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ r.onstop=()=>{const ext=mime.includes('mp4')?'mp4':'webm';saveFile(`sporeform-${P.seed}.${ext}`,new Blob(chunks,{type:mime||'video/webm'}));rec=null;$('#bRec').textContent='Record growth video'};
+ running=true;reset();rec={r,stopping:false};r.start(250);$('#bRec').textContent='Recording… (stops at end)';toast('Recording — regrowing from the start');
+}
+
+/* ---------- Wiring ---------- */
+function applySettings(o){P={...DEF,...o};persist();syncUI();reset()}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.preset){applySettings({...PRESETS[t.dataset.preset],aspect:P.aspect});toast(t.dataset.preset)}
+ if(t.dataset.png)exportPNG(+t.dataset.png,!!t.dataset.alpha);
+});
+$('#bPlay').onclick=()=>{running=!running;$('#bPlay').textContent=running?'Pause':'Play'};
+$('#bRegrow').onclick=()=>{running=true;reset()};
+$('#bSeed').onclick=()=>{P.seed=1+Math.floor(Math.random()*99999);persist();syncUI();running=true;reset()};
+$('#bRec').onclick=record;
+$('#bSave').onclick=()=>saveFile(`sporeform-preset-${P.seed}.json`,JSON.stringify(P,null,2));
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P));toast('Settings copied')}catch(e){$('#taSet').closest('details').open=true;$('#taSet').select();toast('Copy blocked — select the text below')}};
+$('#bApply').onclick=()=>{try{applySettings(JSON.parse($('#taSet').value));toast('Settings applied')}catch(e){toast('That is not valid settings JSON')}};
+$('#fLoad').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applySettings(JSON.parse(await f.text()));toast('Preset loaded')}catch(err){toast('Could not read that preset')}e.target.value=''};
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.code==='Space'){e.preventDefault();$('#bPlay').click()}else if(e.key==='r'||e.key==='R')$('#bRegrow').click();else if(e.key==='n'||e.key==='N')$('#bSeed').click()});
+window.sporeform={dbg(){const al=agents.filter(a=>a.alive);return {n:al.length,meanR:al.reduce((s,a)=>s+Math.hypot(a.x,a.y),0)/(al.length||1),Rmax,grow,edge:al.filter(a=>a.edge).length,touch:al.reduce((s,a)=>s+(a.touch||0),0),life:al.reduce((s,a)=>s+a.life,0)/(al.length||1),bmin:Math.min(...Array.from({length:360},(_,i)=>boundary(i*Math.PI/180)))}},run(n){for(let i=0;i<n&&!done;i++)step();return {simT,segN,beadN,alive:agents.filter(a=>a.alive).length,done}},set:applySettings};
+syncUI();reset();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
